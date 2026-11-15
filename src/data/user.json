@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "firstname": "Alexander",
+      "lastname": "Ikosong",
+      "email": "alexandervirtuous14@gmail.com",
+      "phonenumber": "+2347012571616",
+      "password": "123456",
+      "orders": [
+        {
+          "type": "plumbing",
+          "estimate_price": 25000,
+          "description": "Fix leaking kitchen pipe and replace damaged valve.",
+          "location": "Port Harcourt, Rivers State, Nigeria"
+        },
+        {
+          "type": "electrician",
+          "estimate_price": 35000,
+          "description": "Install ceiling lights and repair faulty socket.",
+          "location": "Port Harcourt, Rivers State, Nigeria"
+        }
+      ]
+    }
+  ]
+}
