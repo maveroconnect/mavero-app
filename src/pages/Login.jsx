@@ -1,177 +1,318 @@
-import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import userData from "../data/user.json";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import localforage from "localforage";
+import toast from "react-hot-toast";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+
+import BACKEND_URL from "../components/BackendUrl";
 
 export default function LoginScreen() {
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
 
-  // Custom Toast helper for Web
-  const showToast = (message) => {
-    setToastMessage(message);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
+  // Handle input changes
+  const handleChange = (e) => {
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
   };
 
-  const handleLogin = (e) => {
+  // Handle login
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPassword = password.trim();
-
-    if (!cleanEmail || !cleanPassword) {
-      showToast("Please enter your email and password.");
+    if (!formData.email.trim() || !formData.password) {
+      toast.error("Please enter your email and password.");
       return;
     }
 
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    setTimeout(() => {
-      const user = userData.users.find(
-        (item) => item.email.toLowerCase() === cleanEmail
+      const response = await axios.post(
+        `${BACKEND_URL}/api/auth/login`,
+        {
+          email: formData.email.trim(),
+          password: formData.password,
+        }
       );
 
-      if (!user) {
-        setLoading(false);
-        showToast("No account found with this email.");
-        return;
+      const data = response.data;
+
+      const user = data.user || data.data?.user;
+
+      const token =
+        data.token ||
+        data.accessToken ||
+        data.data?.token;
+
+      if (!user || !token) {
+        throw new Error("Invalid login response from server.");
       }
 
-      if (user.password !== cleanPassword) {
-        setLoading(false);
-        showToast("Incorrect password. Please try again.");
-        return;
-      }
+      await localforage.setItem("mavero_token", token);
+      await localforage.setItem("mavero_user", user);
 
+      toast.success("Login successful!");
+
+      if (
+        user.role === "provider" ||
+        user.role === "service_provider"
+      ) {
+        navigate("/provider/dashboard");
+      } else {
+        navigate("/home");
+      }
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to login. Please try again."
+      );
+    } finally {
       setLoading(false);
-      showToast(`Welcome back, ${user.firstname}!`);
-      navigate("/home", { state: { user } });
-    }, 800);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white md:bg-gray-50 flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 relative">
-      {/* Toast Notification Banner */}
-      {toastMessage && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#1E1E1E] text-white text-sm py-2.5 px-5 rounded-full shadow-xl transition-all duration-300">
-          {toastMessage}
-        </div>
-      )}
+    <main className="min-h-screen w-full overflow-hidden bg-white">
 
-      {/* Main Container Card */}
-      <div className="w-full max-w-md md:max-w-4xl bg-white md:shadow-lg md:rounded-2xl overflow-hidden flex flex-col md:flex-row">
-        {/* Left Hero Banner (Visible on Tablet/Desktop) */}
-        <div className="hidden md:flex md:w-1/2 bg-[#1B4F8B] p-10 flex-col justify-between text-white">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-wide mb-2">MAVERO</h1>
-            <p className="text-[#DDEAF5] text-sm">
-              Your home services partner. Book trusted professionals in just a few clicks.
-            </p>
-          </div>
+      <div className="relative flex min-h-screen w-full flex-col md:flex-row">
 
-          <div className="bg-[#153e6d] p-4 rounded-xl border border-white/10">
-            <p className="text-[#D4AF37] font-bold text-xs uppercase tracking-wider mb-1">
-              Quick Tip
-            </p>
-            <p className="text-xs text-[#DDEAF5] leading-relaxed">
-              Use your registered email to access all active bookings and service history.
-            </p>
-          </div>
-        </div>
+        {/* =====================================
+            LEFT BRANDING PANEL
+        ====================================== */}
 
-        {/* Right Form Section */}
-        <div className="w-full md:w-1/2 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
-          {/* Header */}
-          <div className="text-center md:text-left mb-8">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1A1A1A] mb-2">
-              Welcome Back
-            </h2>
-            <p className="text-sm text-[#777777]">
-              Sign in to your Mavero account to continue.
-            </p>
-          </div>
+        <section className="mavero-brand relative flex min-h-[250px] w-full items-center justify-center overflow-hidden bg-[#174FB9] md:absolute md:inset-y-0 md:left-0 md:w-[62%]">
 
-          <form onSubmit={handleLogin} className="space-y-5">
-            {/* Email Input */}
-            <div>
-              <label className="block text-xs font-bold text-[#333333] uppercase tracking-wider mb-2">
-                Email Address
-              </label>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-[54px] px-4 text-sm border-1.5 border-[#E1E1E1] rounded-xl text-[#222222] placeholder-[#999999] focus:outline-none focus:border-[#1B4F8B] transition-colors"
-                autoCapitalize="none"
-                autoComplete="email"
+          {/* Main blue background shape */}
+          <div
+            className="absolute inset-0 bg-[#2870EF]"
+            style={{
+              clipPath:
+                "polygon(0 0, 100% 0, 58% 100%, 0 100%)",
+            }}
+          />
+
+          {/* Decorative top shape */}
+          <div
+            className="absolute -left-20 -top-32 h-[390px] w-[330px] rounded-[90px] bg-[#1761DD]"
+            style={{
+              transform: "rotate(17deg)",
+            }}
+          />
+
+          {/* Decorative bottom shape */}
+          <div
+            className="absolute -bottom-28 left-[8%] h-48 w-[350px] rounded-[70px] bg-[#347CF5] opacity-60"
+            style={{
+              transform: "rotate(12deg)",
+            }}
+          />
+
+          {/* Decorative transparent shape */}
+          <div
+            className="absolute right-[16%] top-[8%] h-24 w-12 rounded-lg border border-white/10"
+            style={{
+              transform: "skewY(-28deg)",
+            }}
+          />
+
+          {/* Brand content */}
+          <div className="relative z-10 flex flex-col items-center text-center md:mr-[12%]">
+
+            {/* Mavero logo symbol */}
+            <div className="relative mb-7 h-[82px] w-[100px]">
+
+              <div
+                className="absolute left-[8px] top-[4px] h-[62px] w-[78px] rounded-md bg-white/60"
+                style={{
+                  transform: "skew(-25deg) rotate(-10deg)",
+                }}
               />
+
+              <div
+                className="absolute left-[18px] top-[22px] h-[62px] w-[78px] rounded-md bg-white"
+                style={{
+                  transform: "skew(-25deg) rotate(-10deg)",
+                }}
+              />
+
             </div>
 
-            {/* Password Input */}
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <label className="block text-xs font-bold text-[#333333] uppercase tracking-wider">
+            {/* Brand name */}
+            <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+              MAVERO
+            </h1>
+
+            <p className="mt-1 text-base font-light tracking-[3px] text-white/90 md:text-lg">
+              CONNECT
+            </p>
+
+            <p className="mt-5 hidden max-w-[230px] text-sm leading-6 text-white/80 md:block">
+              Connecting people with trusted service providers.
+            </p>
+
+          </div>
+
+        </section>
+
+        {/* =====================================
+            RIGHT LOGIN PANEL
+        ====================================== */}
+
+        <section className="mavero-login relative z-20 flex min-h-[calc(100vh-250px)] w-full items-center justify-center bg-white px-6 py-12 md:absolute md:inset-y-0 md:right-0 md:min-h-screen md:w-[38%] md:justify-start md:px-0 md:py-0">
+
+          <div className="w-full max-w-[340px] md:absolute md:right-[8%] md:w-[min(340px,29vw)]">
+
+            {/* Login heading */}
+            <div className="mb-9">
+
+              <h2 className="text-3xl font-bold tracking-tight text-[#174FB9]">
+                Login
+              </h2>
+
+            </div>
+
+            {/* Login form */}
+            <form onSubmit={handleLogin} className="space-y-7">
+
+              {/* EMAIL FIELD */}
+              <div className="flex items-center gap-4">
+
+                <label
+                  htmlFor="email"
+                  className="w-[64px] shrink-0 text-sm text-[#174FB9]"
+                >
+                  Email
+                </label>
+
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Email address"
+                  value={formData.email}
+                  onChange={handleChange}
+                  autoComplete="email"
+                  required
+                  className="w-full border-b border-gray-300 bg-transparent pb-2 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-[#2870EF]"
+                />
+
+              </div>
+
+              {/* PASSWORD FIELD */}
+              <div className="flex items-center gap-4">
+
+                <label
+                  htmlFor="password"
+                  className="w-[64px] shrink-0 text-sm text-[#174FB9]"
+                >
                   Password
                 </label>
-                <button
-                  type="button"
-                  onClick={() => showToast("Forgot password feature coming soon.")}
-                  className="text-xs font-semibold text-[#1B4F8B] hover:underline"
-                >
-                  Forgot Password?
-                </button>
+
+                <div className="flex w-full items-center border-b border-gray-300 pb-2 transition focus-within:border-[#2870EF]">
+
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
+                    required
+                    className="w-full bg-transparent text-sm text-gray-700 outline-none placeholder:text-gray-400"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowPassword((prev) => !prev)
+                    }
+                    className="ml-2 text-gray-400 transition hover:text-[#174FB9]"
+                    aria-label={
+                      showPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} />
+                    ) : (
+                      <Eye size={16} />
+                    )}
+                  </button>
+
+                </div>
+
               </div>
 
-              <div className="relative flex items-center">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-[54px] pl-4 pr-16 text-sm border-1.5 border-[#E1E1E1] rounded-xl text-[#222222] placeholder-[#999999] focus:outline-none focus:border-[#1B4F8B] transition-colors"
-                  autoCapitalize="none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 text-xs font-bold text-[#D4AF37] hover:opacity-80 transition"
+              {/* FORGOT PASSWORD */}
+              <div className="-mt-2 flex justify-end">
+
+                <Link
+                  to="/forget"
+                  className="text-xs text-gray-500 transition hover:text-[#174FB9]"
                 >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+                  Forgot password?
+                </Link>
+
               </div>
+
+              {/* SUBMIT BUTTON */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex h-11 w-full items-center justify-center rounded-md bg-[#2870EF] text-sm font-semibold text-white transition duration-200 hover:bg-[#174FB9] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+
+                {loading ? (
+                  <>
+                    <Loader2
+                      size={17}
+                      className="mr-2 animate-spin"
+                    />
+                    Signing in...
+                  </>
+                ) : (
+                  "Login"
+                )}
+
+              </button>
+
+            </form>
+
+            {/* REGISTER */}
+            <div className="mt-8 text-center">
+
+              <p className="text-sm text-gray-500">
+                Don't have an account?{" "}
+                <Link
+                  to="/register"
+                  className="font-semibold text-[#174FB9] hover:underline"
+                >
+                  Sign up
+                </Link>
+              </p>
+
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-full h-[55px] bg-[#1B4F8B] text-white font-extrabold text-base rounded-xl transition-all duration-200 mt-2 shadow-md hover:bg-[#153e6d] ${
-                loading ? "opacity-65 cursor-not-allowed" : "active:scale-[0.99]"
-              }`}
-            >
-              {loading ? "Signing In..." : "Sign In"}
-            </button>
-          </form>
-
-          {/* Sign Up Link */}
-          <div className="flex justify-center items-center mt-6 text-sm text-[#777777]">
-            <span>Don't have an account?</span>
-            <Link
-              to="/register"
-              className="ml-1.5 font-extrabold text-[#1B4F8B] hover:underline"
-            >
-              Sign Up
-            </Link>
           </div>
-        </div>
+
+        </section>
+
       </div>
-    </div>
+
+    </main>
   );
 }

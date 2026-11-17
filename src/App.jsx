@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginScreen from "./pages/Login";
+import ForgetPassword from "./pages/Forget"
 import SignupScreen from "./pages/Register";
 import BottomTab from "./components/Tab";
 import HomeScreen from "./pages/Home";
@@ -15,6 +16,7 @@ function App() {
         <Route path="/" element={<LoginScreen />} />
         <Route path="/login" element={<LoginScreen />} />
         <Route path="/register" element={<SignupScreen />} />
+        <Route path="/forget" element={<ForgetPassword />} />
 
         {/* Main Application Routes inside Bottom Tab Layout */}
         <Route element={<BottomTab />}>
