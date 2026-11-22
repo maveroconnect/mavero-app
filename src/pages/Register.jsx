@@ -75,7 +75,7 @@ export default function RegisterScreen() {
       setLoading(true);
 
       const response = await axios.post(
-        `${BACKEND_URL}/api/auth/register`,
+        `${BACKEND_URL}/signup`,
         {
           firstname: firstname.trim(),
           lastname: lastname.trim(),
