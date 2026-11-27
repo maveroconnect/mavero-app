@@ -4,6 +4,7 @@ import axios from "axios";
 import localforage from "localforage";
 import toast from "react-hot-toast";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import logo from "../assets/logo1.png";
 
 import BACKEND_URL from "../components/BackendUrl";
 
@@ -39,7 +40,7 @@ export default function LoginScreen() {
       setLoading(true);
 
       const response = await axios.post(
-        `${BACKEND_URL}/api/auth/login`,
+        `${BACKEND_URL}/login`,
         {
           email: formData.email.trim(),
           password: formData.password,
@@ -130,33 +131,12 @@ export default function LoginScreen() {
           {/* Brand content */}
           <div className="relative z-10 flex flex-col items-center text-center md:mr-[12%]">
 
-            {/* Mavero logo symbol */}
-            <div className="relative mb-7 h-[82px] w-[100px]">
-
-              <div
-                className="absolute left-[8px] top-[4px] h-[62px] w-[78px] rounded-md bg-white/60"
-                style={{
-                  transform: "skew(-25deg) rotate(-10deg)",
-                }}
-              />
-
-              <div
-                className="absolute left-[18px] top-[22px] h-[62px] w-[78px] rounded-md bg-white"
-                style={{
-                  transform: "skew(-25deg) rotate(-10deg)",
-                }}
-              />
-
-            </div>
+            <img src={logo} alt="Mavero Logo" className="w-[100px]"/>
 
             {/* Brand name */}
             <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
               MAVERO
             </h1>
-
-            <p className="mt-1 text-base font-light tracking-[3px] text-white/90 md:text-lg">
-              CONNECT
-            </p>
 
             <p className="mt-5 hidden max-w-[230px] text-sm leading-6 text-white/80 md:block">
               Connecting people with trusted service providers.

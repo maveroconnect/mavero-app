@@ -137,13 +137,6 @@ export default function ProfileScreen({ user: propUser }) {
                 <p className="text-[#DCE9F4] text-xs md:text-sm mb-3 truncate max-w-full">
                   {email}
                 </p>
-
-                <div className="inline-flex items-center bg-white/15 px-3 py-1.5 rounded-full">
-                  <Star className="w-3.5 h-3.5 text-[#D4AF37]" />
-                  <span className="ml-1.5 text-white text-[10px] md:text-xs font-bold">
-                    Mavero Customer
-                  </span>
-                </div>
               </div>
             </div>
 

@@ -7,11 +7,8 @@ import {
   EyeOff,
   Loader2,
   ArrowLeft,
-  CheckCircle2,
-  Mail,
-  ShieldCheck,
-  LockKeyhole,
 } from "lucide-react";
+import logo from "../assets/logo1.png";
 
 import BACKEND_URL from "../components/BackendUrl";
 
@@ -52,7 +49,7 @@ export default function ForgotPasswordScreen() {
       setLoading(true);
 
       await axios.post(
-        `${BACKEND_URL}/api/auth/forgot-password`,
+        `${BACKEND_URL}/forgot`,
         {
           email: email.trim(),
         }
@@ -146,7 +143,7 @@ export default function ForgotPasswordScreen() {
       setLoading(true);
 
       await axios.post(
-        `${BACKEND_URL}/api/auth/verify-reset-code`,
+        `${BACKEND_URL}/verify`,
         {
           email: email.trim(),
           code: verificationCode,
@@ -177,7 +174,7 @@ export default function ForgotPasswordScreen() {
       setLoading(true);
 
       await axios.post(
-        `${BACKEND_URL}/api/auth/forgot-password`,
+        `${BACKEND_URL}/forgot`,
         {
           email: email.trim(),
         }
@@ -221,7 +218,7 @@ export default function ForgotPasswordScreen() {
       setLoading(true);
 
       await axios.post(
-        `${BACKEND_URL}/api/auth/reset-password`,
+        `${BACKEND_URL}/reset`,
         {
           email: email.trim(),
           code: otp.join(""),
@@ -294,32 +291,11 @@ export default function ForgotPasswordScreen() {
           {/* Brand content */}
           <div className="relative z-10 flex flex-col items-center text-center md:mr-[12%]">
 
-            {/* Logo */}
-            <div className="relative mb-7 h-[82px] w-[100px]">
-
-              <div
-                className="absolute left-[8px] top-[4px] h-[62px] w-[78px] rounded-md bg-white/60"
-                style={{
-                  transform: "skew(-25deg) rotate(-10deg)",
-                }}
-              />
-
-              <div
-                className="absolute left-[18px] top-[22px] h-[62px] w-[78px] rounded-md bg-white"
-                style={{
-                  transform: "skew(-25deg) rotate(-10deg)",
-                }}
-              />
-
-            </div>
+           <img src={logo} alt="Mavero Logo" className="w-[100px]"/>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
               MAVERO
             </h1>
-
-            <p className="mt-1 text-base font-light tracking-[3px] text-white/90 md:text-lg">
-              CONNECT
-            </p>
 
             <p className="mt-5 hidden max-w-[230px] text-sm leading-6 text-white/80 md:block">
               Connecting people with trusted service providers.
@@ -340,70 +316,6 @@ export default function ForgotPasswordScreen() {
 
 
             {/* =====================================
-                PROGRESS INDICATOR
-            ====================================== */}
-
-            <div className="mb-8">
-
-              <div className="mb-5 flex items-center justify-between">
-
-                {[1, 2, 3].map((number) => (
-
-                  <div
-                    key={number}
-                    className="flex flex-1 items-center"
-                  >
-
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition ${
-                        step >= number
-                          ? "bg-[#2870EF] text-white"
-                          : "bg-gray-100 text-gray-400"
-                      }`}
-                    >
-                      {step > number ? (
-                        <CheckCircle2 size={17} />
-                      ) : (
-                        number
-                      )}
-                    </div>
-
-                    {number !== 3 && (
-                      <div
-                        className={`mx-2 h-[2px] w-full ${
-                          step > number
-                            ? "bg-[#2870EF]"
-                            : "bg-gray-200"
-                        }`}
-                      />
-                    )}
-
-                  </div>
-
-                ))}
-
-              </div>
-
-              <div className="flex justify-between text-[10px] text-gray-400">
-
-                <span className={step >= 1 ? "text-[#174FB9]" : ""}>
-                  Email
-                </span>
-
-                <span className={step >= 2 ? "text-[#174FB9]" : ""}>
-                  Verification
-                </span>
-
-                <span className={step >= 3 ? "text-[#174FB9]" : ""}>
-                  New Password
-                </span>
-
-              </div>
-
-            </div>
-
-
-            {/* =====================================
                 STEP 1: EMAIL
             ====================================== */}
 
@@ -412,10 +324,6 @@ export default function ForgotPasswordScreen() {
               <div>
 
                 <div className="mb-7">
-
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2870EF]">
-                    <Mail size={23} />
-                  </div>
 
                   <h2 className="text-3xl font-bold tracking-tight text-[#174FB9]">
                     Forgot Password?
@@ -496,10 +404,6 @@ export default function ForgotPasswordScreen() {
               <div>
 
                 <div className="mb-7">
-
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2870EF]">
-                    <ShieldCheck size={23} />
-                  </div>
 
                   <h2 className="text-3xl font-bold tracking-tight text-[#174FB9]">
                     Verify Email
@@ -620,10 +524,6 @@ export default function ForgotPasswordScreen() {
               <div>
 
                 <div className="mb-7">
-
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2870EF]">
-                    <LockKeyhole size={23} />
-                  </div>
 
                   <h2 className="text-3xl font-bold tracking-tight text-[#174FB9]">
                     New Password

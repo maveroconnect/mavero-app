@@ -54,39 +54,7 @@ const services = [
     icon: Snowflake,
     description: "AC servicing, installation, maintenance and repairs.",
     price: 30000,
-  },
-  {
-    id: "5",
-    title: "Carpentry",
-    category: "carpentry",
-    icon: Hammer,
-    description: "Furniture repairs, installations, shelves and custom woodwork.",
-    price: 30000,
-  },
-  {
-    id: "6",
-    title: "Painting",
-    category: "painting",
-    icon: Palette,
-    description: "Interior and exterior painting for homes and commercial spaces.",
-    price: 45000,
-  },
-  {
-    id: "7",
-    title: "Appliance Repair",
-    category: "appliance-repair",
-    icon: Wrench,
-    description: "Repairs for refrigerators, washing machines, cookers and more.",
-    price: 25000,
-  },
-  {
-    id: "8",
-    title: "Generator Repair",
-    category: "generator",
-    icon: BatteryCharging,
-    description: "Generator servicing, diagnostics, maintenance and repairs.",
-    price: 30000,
-  },
+  }
 ];
 
 const ads = [
@@ -363,15 +331,6 @@ export default function HomeScreen({ user: propUser }) {
                       <p className="text-[11px] md:text-xs leading-relaxed text-[#777777] line-clamp-2 mb-3">
                         {service.description}
                       </p>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-[#F2F2F2] flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-[#999999] uppercase tracking-wider">
-                        From
-                      </span>
-                      <span className="text-xs md:text-sm font-extrabold text-[#1B4F8B]">
-                        ₦{service.price.toLocaleString()}
-                      </span>
                     </div>
                   </div>
                 );
