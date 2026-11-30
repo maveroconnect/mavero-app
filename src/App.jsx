@@ -7,6 +7,7 @@ import BottomTab from "./components/Tab";
 import HomeScreen from "./pages/Home";
 import HistoryScreen from "./pages/History";
 import ProfileScreen from "./pages/Profile";
+import CreateOrderScreen from "./pages/CreateOrder";
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
           <Route path="/home" element={<HomeScreen />} />
           <Route path="/history" element={<HistoryScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
+          <Route path="/create" element={<CreateOrderScreen />} />
         </Route>
 
         {/* Fallback redirect */}

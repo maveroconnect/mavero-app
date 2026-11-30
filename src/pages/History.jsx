@@ -1,5 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import {
   Droplets,
   Zap,
@@ -14,9 +15,12 @@ import {
   Receipt,
   Briefcase,
   Plus,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
+import localforage from "localforage";
 
-import userData from "../data/user.json";
+import API_URL from "../components/BackendUrl.jsx";
 
 const serviceIcons = {
   plumbing: Droplets,
@@ -36,15 +40,118 @@ const formatServiceName = (type) => {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
+const formatDate = (date) => {
+  if (!date) return "";
+  try {
+    return new Date(date).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "";
+  }
+};
+
 export default function HistoryScreen({ user: propUser }) {
   const navigate = useNavigate();
 
-  // Use the logged-in user when available, fall back to the first user in JSON.
-  const user = propUser || userData.users[0];
+  const [user, setUser] = useState(propUser || null);
+  const [loading, setLoading] = useState(!propUser);
+  const [error, setError] = useState("");
 
+  // ✅ Fetch user (with orders) from backend
+  useEffect(() => {
+    if (propUser) return;
+
+    let cancelled = false;
+
+    const fetchUser = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const token = await localforage.getItem("mavero_token");
+        if (!token) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        const res = await axios.get(`${API_URL}/getUser`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (cancelled) return;
+        setUser(res.data?.user || res.data || null);
+      } catch (err) {
+        if (cancelled) return;
+        const message =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to load your bookings";
+        setError(message);
+
+        if (err?.response?.status === 401) {
+          localStorage.removeItem("token");
+          navigate("/login", { replace: true });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchUser();
+    return () => {
+      cancelled = true;
+    };
+  }, [propUser, navigate]);
+
+  // ✅ Orders come straight from the backend user object
   const orders = useMemo(() => {
-    return user?.orders || [];
+    const list = user?.orders || [];
+    // Show newest first if createdAt exists
+    return [...list].sort((a, b) => {
+      const da = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const db = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return db - da;
+    });
   }, [user]);
+
+  /* ------------------------------ LOADING ------------------------------ */
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC] lg:py-10">
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 bg-white lg:bg-transparent min-h-screen lg:min-h-0">
+          <div className="flex flex-col justify-center items-center py-20 text-center">
+            <Loader2 className="w-10 h-10 text-[#1B4F8B] animate-spin mb-3" />
+            <p className="text-sm text-[#777777]">Loading your bookings…</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ------------------------------- ERROR ------------------------------- */
+  if (error && !user) {
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC] lg:py-10">
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 bg-white lg:bg-transparent min-h-screen lg:min-h-0">
+          <div className="flex flex-col justify-center items-center px-6 py-16 text-center bg-white rounded-2xl border border-[#EAEAEA]">
+            <AlertCircle className="w-10 h-10 text-red-500 mb-3" />
+            <h3 className="text-lg font-extrabold text-[#1E1E1E] mb-1">
+              Couldn't load bookings
+            </h3>
+            <p className="text-sm text-[#777777] mb-5 max-w-sm">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="bg-[#1B4F8B] hover:bg-[#163f70] text-white text-sm font-extrabold py-2.5 px-5 rounded-xl"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#F8FAFC] lg:py-10">
@@ -114,7 +221,8 @@ export default function HistoryScreen({ user: propUser }) {
               Recent bookings
             </h2>
             <span className="text-xs text-[#777777] hidden sm:inline">
-              Showing {orders.length} {orders.length === 1 ? "request" : "requests"}
+              Showing {orders.length}{" "}
+              {orders.length === 1 ? "request" : "requests"}
             </span>
           </div>
         )}
@@ -144,10 +252,13 @@ export default function HistoryScreen({ user: propUser }) {
               const serviceName = formatServiceName(item.type);
               const IconComponent =
                 serviceIcons[item.type?.toLowerCase()] || Wrench;
+              const orderId = item._id
+                ? `#${String(item._id).slice(-6).toUpperCase()}`
+                : `#${String(index + 1).padStart(3, "0")}`;
 
               return (
                 <div
-                  key={`order-${index}`}
+                  key={item._id || `order-${index}`}
                   className="flex flex-col justify-between rounded-2xl border border-[#E9E9E9] bg-white p-4 md:p-5 shadow-xs hover:shadow-md hover:border-[#D5E3F2] transition-all duration-150"
                 >
                   <div>
@@ -162,15 +273,16 @@ export default function HistoryScreen({ user: propUser }) {
                           {serviceName}
                         </h4>
                         <span className="text-[11px] text-[#999999]">
-                          Booking #{String(index + 1).padStart(3, "0")}
+                          {orderId}
+                          {item.createdAt ? ` · ${formatDate(item.createdAt)}` : ""}
                         </span>
                       </div>
 
-                      {/* Request Badge */}
+                      {/* Status Badge — uses backend status if present */}
                       <div className="flex items-center py-1.5 px-2.5 rounded-full bg-[#FBFAF3] border border-[#EEE6C7] shrink-0">
                         <div className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] mr-1.5" />
-                        <span className="text-[9px] font-extrabold text-[#8C751E] tracking-wider">
-                          REQUEST
+                        <span className="text-[9px] font-extrabold text-[#8C751E] tracking-wider uppercase">
+                          {item.status || "REQUEST"}
                         </span>
                       </div>
                     </div>
@@ -207,7 +319,9 @@ export default function HistoryScreen({ user: propUser }) {
                           Estimated Price
                         </span>
                         <span className="text-sm md:text-base font-extrabold text-[#1B4F8B]">
-                          ₦{Number(item.estimate_price || 0).toLocaleString()}
+                          {item.estimate_price != null
+                            ? `₦${Number(item.estimate_price).toLocaleString()}`
+                            : "Pending quote"}
                         </span>
                       </div>
 
