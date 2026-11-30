@@ -2,8 +2,15 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import localforage from "localforage";
-import {toast, Toaster} from "react-hot-toast";
-import { Eye, EyeOff, Loader2, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { toast, Toaster } from "react-hot-toast";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+} from "lucide-react";
 import logo from "../assets/logo1.png";
 
 import BACKEND_URL from "../components/BackendUrl";
@@ -133,32 +140,15 @@ export default function RegisterScreen() {
       }
 
       const response = await axios.post(`${BACKEND_URL}/signup`, payload);
-
-      const data = response.data;
-
-      const user = data.user || data.data?.user;
-      const token = data.token || data.accessToken || data.data?.token;
-
-      // Save authentication details if returned
-      if (user && token) {
-        await localforage.setItem("mavero_token", token);
-        await localforage.setItem("mavero_user", user);
-
-        toast.success("Account created successfully!");
-          navigate("/home");
-      } else {
-        toast.success(
-          data.message || "Registration successful! Please login."
-        );
-        navigate("/login");
-      }
+      toast.success("Account created successfully!");
+      navigate("/");
     } catch (error) {
       // No response = network / server unreachable / CORS
       if (!error.response) {
         toast.error(
           error.message === "Network Error"
             ? "Cannot reach the server. Please check your connection."
-            : error.message || "Something went wrong. Please try again."
+            : error.message || "Something went wrong. Please try again.",
         );
         return;
       }
