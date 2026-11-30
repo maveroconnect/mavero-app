@@ -13,7 +13,7 @@ import {
 import axios from "axios";                          // ✅ added
 import API_URL from "../components/BackendUrl.jsx";
 
-const COMPANY_WHATSAPP = "2348012345678"; // digits only, no +/spaces
+const COMPANY_WHATSAPP = "2348116545522"; // digits only, no +/spaces
 
 export default function CreateOrder() {
   const navigate = useNavigate();

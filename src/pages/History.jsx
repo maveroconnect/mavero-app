@@ -91,7 +91,7 @@ export default function HistoryScreen({ user: propUser }) {
         setError(message);
 
         if (err?.response?.status === 401) {
-          localStorage.removeItem("token");
+          await localforage.removeItem("mavero_token");
           navigate("/login", { replace: true });
         }
       } finally {
