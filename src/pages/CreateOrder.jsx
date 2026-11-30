@@ -115,8 +115,7 @@ export default function CreateOrder() {
         userId: userId,
         customer_name: userName,
       };
-      const res = await axios.post(`${API_URL}/create`, data
-      );
+      const res = await axios.post(`${API_URL}/create`, data);
 
       const order = res.data?.order || res.data;
       setCreatedOrder(order);
@@ -218,12 +217,6 @@ export default function CreateOrder() {
             >
               <MessageCircle size={18} />
               Request Estimate Quote on WhatsApp
-            </button>
-            <button
-              onClick={() => navigate("/history", { replace: true })}
-              className="w-full h-12 rounded-xl border border-[#E8E8E8] text-[#1E1E1E] font-bold text-sm hover:bg-[#F7F8FA] transition cursor-pointer"
-            >
-              Maybe later
             </button>
           </div>
         </div>
