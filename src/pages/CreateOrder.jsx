@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import axios from "axios";
+import localforage from "localforage";
 import {
   ArrowLeft,
   Loader2,
@@ -10,17 +12,15 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import axios from "axios";                          // ✅ added
 import API_URL from "../components/BackendUrl.jsx";
 
-const COMPANY_WHATSAPP = "2348116545522"; // digits only, no +/spaces
+const COMPANY_WHATSAPP = "2348116545522"; // digits only
 
 export default function CreateOrder() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state || {};
   const prefilled = state.prefilled || {};
-  const user = state.user || {};
 
   const [form, setForm] = useState({
     type: prefilled.type || state.service?.title || "",
@@ -32,6 +32,45 @@ export default function CreateOrder() {
   const [loading, setLoading] = useState(false);
   const [createdOrder, setCreatedOrder] = useState(null);
 
+  const [user, setUser] = useState(null);
+  const [userLoading, setUserLoading] = useState(true);
+
+  // Fetch user once
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const token = await localforage.getItem("mavero_token");
+        if (!token) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        // Cached user (instant), then refresh from API
+        const cached = await localforage.getItem("mavero_user");
+        if (cached) setUser(cached);
+
+        const res = await axios.get(`${API_URL}/getUser`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const fetched = res.data?.user || res.data || null;
+        setUser(fetched);
+        await localforage.setItem("mavero_user", fetched);
+      } catch (err) {
+        if (err?.response?.status === 401) {
+          await localforage.removeItem("mavero_token");
+          await localforage.removeItem("mavero_user");
+          navigate("/login", { replace: true });
+        }
+      } finally {
+        setUserLoading(false);
+      }
+    };
+
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
@@ -41,80 +80,84 @@ export default function CreateOrder() {
   const validate = () => {
     const errs = {};
     if (!form.type.trim()) errs.type = "Please provide a service type";
-    if (!form.description.trim()) errs.description = "Please provide a description";
-    if (!form.location.trim()) errs.location = "Please provide a service location";
+    if (!form.description.trim())
+      errs.description = "Please provide a description";
+    if (!form.location.trim())
+      errs.location = "Please provide a service location";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
+
+  const userId = user?._id || user?.id;
+  const userName = user?.firstname
+    ? `${user.firstname} ${user.lastname || ""}`.trim()
+    : user?.name || undefined;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setGeneralError("");
     if (!validate()) return;
+
+    if (!userId) {
+      setGeneralError("Couldn't identify your account. Please log in again.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // ✅ Axios replaces fetch — throws automatically on non-2xx
-      const res = await axios.post(
-        `${API_URL}/create`,
-        {
-          type: form.type.trim(),
-          description: form.description.trim(),
-          location: form.location.trim(),
-          customer_id: user?._id || user?.id,
-          customer_name: user?.firstname
-            ? `${user.firstname} ${user.lastname || ""}`.trim()
-            : undefined,
-        },
-        {
-          withCredentials: true, // equivalent to credentials: "include"
-          headers: { "Content-Type": "application/json" },
-        }
+      const token = await localforage.getItem("mavero_token");
+
+      const data = {
+        type: form.type.trim(),
+        description: form.description.trim(),
+        location: form.location.trim(),
+        userId: userId,
+        customer_name: userName,
+      };
+      const res = await axios.post(`${API_URL}/create`, data
       );
 
-      // ✅ Axios puts the body on res.data
       const order = res.data?.order || res.data;
       setCreatedOrder(order);
     } catch (err) {
-      // ✅ Axios puts server message on err.response.data
-      const message =
+      setGeneralError(
         err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        "Something went wrong. Please try again.";
-      setGeneralError(message);
+          err?.message ||
+          "Something went wrong. Please try again.",
+      );
+
+      if (err?.response?.status === 401) {
+        await localforage.removeItem("mavero_token");
+        await localforage.removeItem("mavero_user");
+        navigate("/login", { replace: true });
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleWhatsApp = () => {
-    const order = createdOrder;
     const message =
       `Hello, I'd like to request an estimate quote for my order.%0A%0A` +
-      `*Order ID:* ${encodeURIComponent(order?._id || "N/A")}%0A` +
+      `*Order ID:* ${encodeURIComponent(createdOrder?._id || "N/A")}%0A` +
       `*Service Type:* ${encodeURIComponent(form.type)}%0A` +
       `*Description:* ${encodeURIComponent(form.description)}%0A` +
       `*Location:* ${encodeURIComponent(form.location)}%0A` +
-      (user?.firstname
-        ? `*Customer:* ${encodeURIComponent(
-            user.firstname + " " + (user.lastname || "")
-          )}%0A`
-        : "") +
+      (userName ? `*Customer:* ${encodeURIComponent(userName)}%0A` : "") +
       `%0AThank you.`;
 
     window.open(`https://wa.me/${COMPANY_WHATSAPP}?text=${message}`, "_blank");
   };
 
-  /* ------------------- Success / Estimate Prompt Modal ------------------- */
+  /* ------------------- Success ------------------- */
   if (createdOrder) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4 py-10 pb-[env(safe-area-inset-bottom)]">
         <div className="bg-white rounded-2xl border border-[#EAEAEA] p-6 sm:p-8 max-w-md w-full shadow-sm">
-          {/* Close */}
           <div className="flex justify-end">
             <button
-              onClick={() => navigate("/", { replace: true })}
+              onClick={() => navigate("/history", { replace: true })}
               className="w-9 h-9 rounded-full bg-[#F7F8FA] hover:bg-[#EEF5FB] flex items-center justify-center text-[#777777] hover:text-[#1B4F8B] transition cursor-pointer"
               aria-label="Close"
             >
@@ -122,7 +165,6 @@ export default function CreateOrder() {
             </button>
           </div>
 
-          {/* Success icon */}
           <div className="flex justify-center -mt-2">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-green-50 flex items-center justify-center">
               <CheckCircle2 size={40} className="text-green-500" />
@@ -141,7 +183,6 @@ export default function CreateOrder() {
             </p>
           )}
 
-          {/* Estimate quote card */}
           <div className="rounded-xl bg-[#EEF5FB] border border-[#1B4F8B]/10 p-4 sm:p-5 mb-5">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0">
@@ -170,7 +211,6 @@ export default function CreateOrder() {
             </div>
           </div>
 
-          {/* Actions */}
           <div className="space-y-3">
             <button
               onClick={handleWhatsApp}
@@ -180,7 +220,7 @@ export default function CreateOrder() {
               Request Estimate Quote on WhatsApp
             </button>
             <button
-              onClick={() => navigate("/", { replace: true })}
+              onClick={() => navigate("/history", { replace: true })}
               className="w-full h-12 rounded-xl border border-[#E8E8E8] text-[#1E1E1E] font-bold text-sm hover:bg-[#F7F8FA] transition cursor-pointer"
             >
               Maybe later
@@ -191,10 +231,9 @@ export default function CreateOrder() {
     );
   }
 
-  /* ------------------------------ Form page ------------------------------ */
+  /* ------------------------------ Form ------------------------------ */
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-[env(safe-area-inset-bottom)]">
-      {/* Sticky header (mobile) / inline (desktop) */}
       <div className="sticky top-0 z-10 bg-[#F8FAFC]/95 backdrop-blur border-b border-[#EAEAEA] md:border-0 md:bg-transparent md:static">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-auto md:py-6 flex items-center">
           <button
@@ -210,7 +249,6 @@ export default function CreateOrder() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-0 pb-10">
-        {/* Desktop title */}
         <div className="hidden md:block mb-6">
           <h1 className="text-2xl lg:text-3xl font-extrabold text-[#1E1E1E] mb-1">
             New Order
@@ -221,7 +259,6 @@ export default function CreateOrder() {
           </p>
         </div>
 
-        {/* Card */}
         <div className="bg-white rounded-2xl border border-[#EAEAEA] p-5 sm:p-6 lg:p-8 shadow-sm">
           {generalError && (
             <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">
@@ -230,7 +267,6 @@ export default function CreateOrder() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-            {/* Service Type */}
             <div>
               <label className="block text-sm font-bold text-[#1E1E1E] mb-1.5">
                 Service Type <span className="text-[#D4AF37]">*</span>
@@ -248,7 +284,6 @@ export default function CreateOrder() {
               )}
             </div>
 
-            {/* Description */}
             <div>
               <label className="block text-sm font-bold text-[#1E1E1E] mb-1.5">
                 Description <span className="text-[#D4AF37]">*</span>
@@ -262,11 +297,12 @@ export default function CreateOrder() {
                 className="w-full rounded-xl border border-[#E8E8E8] px-4 py-3 text-sm focus:outline-none focus:border-[#1B4F8B] focus:ring-2 focus:ring-[#1B4F8B]/10 transition resize-none"
               />
               {errors.description && (
-                <p className="text-xs text-red-500 mt-1">{errors.description}</p>
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.description}
+                </p>
               )}
             </div>
 
-            {/* Location */}
             <div>
               <label className="block text-sm font-bold text-[#1E1E1E] mb-1.5">
                 Service Location <span className="text-[#D4AF37]">*</span>
@@ -284,9 +320,11 @@ export default function CreateOrder() {
               )}
             </div>
 
-            {/* Info note about pricing */}
             <div className="rounded-xl bg-[#F7F8FA] border border-[#EAEAEA] p-3.5 flex items-start gap-2.5">
-              <ShieldCheck size={18} className="text-[#1B4F8B] shrink-0 mt-0.5" />
+              <ShieldCheck
+                size={18}
+                className="text-[#1B4F8B] shrink-0 mt-0.5"
+              />
               <p className="text-xs text-[#555555] leading-relaxed">
                 <span className="font-bold text-[#1E1E1E]">
                   No payment required yet.
@@ -296,17 +334,21 @@ export default function CreateOrder() {
               </p>
             </div>
 
-            {/* Submit */}
             <div className="pt-2 sm:pt-4">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || userLoading || !userId}
                 className="w-full h-12 rounded-xl bg-[#1B4F8B] hover:bg-[#15406f] active:bg-[#0f2f52] text-white font-extrabold text-sm transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 {loading ? (
                   <>
                     <Loader2 size={18} className="animate-spin" /> Creating
                     order...
+                  </>
+                ) : userLoading ? (
+                  <>
+                    <Loader2 size={18} className="animate-spin" /> Loading
+                    account...
                   </>
                 ) : (
                   "Create Order"
